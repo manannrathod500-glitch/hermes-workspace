@@ -1,0 +1,46 @@
+# docker-compose.prod.yml — production overlay for a public 24/7 deployment.
+#
+# Designed for an AWS EC2 free-tier (t3.micro) VM, but works on any always-on
+# Docker host. HTTPS + public access is provided by a Cloudflare Tunnel, so NO
+# inbound ports need to be opened on the VM security group / firewall.
+#
+#   Internet → Cloudflare edge (HTTPS) → tunnel → hermes-workspace:3000
+#
+# Usage (always pass BOTH files, base first):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Requires a .env (copy from .env.prod.example) with at least:
+#   HERMES_PASSWORD   — gates the web UI (mandatory for any remote deploy)
+#   API_SERVER_KEY    — shared secret between workspace ⇄ agent gateway
+#   CF_TUNNEL_TOKEN   — Cloudflare Tunnel token (from the Zero Trust dashboard)
+#   one provider key  — ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY …
+#
+# See docs/deploy/AWS.md for the full step-by-step runbook.
+
+services:
+  hermes-agent:
+    restart: unless-stopped
+
+  hermes-workspace:
+    restart: unless-stopped
+    environment:
+      # The Cloudflare Tunnel terminates HTTPS at the edge, so:
+      #  - session cookies must carry the Secure flag (we're effectively HTTPS)
+      #  - we trust the proxy's X-Forwarded-* headers for client IP / rate limits
+      COOKIE_SECURE: '1'
+      TRUST_PROXY: '1'
+
+  # Cloudflare Tunnel connector. Dials OUT to Cloudflare's edge over 443 — no
+  # inbound ports, no public IP exposure. The public hostname → service mapping
+  # ( http://hermes-workspace:3000 ) is configured once in the Cloudflare Zero
+  # Trust dashboard when you create the tunnel; cloudflared resolves
+  # `hermes-workspace` over this compose network.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?set CF_TUNNEL_TOKEN in .env (see docs/deploy/ORACLE.md)}
+    depends_on:
+      hermes-workspace:
+        condition: service_started
