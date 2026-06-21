@@ -56,8 +56,9 @@ Internet ──HTTPS──▶ Cloudflare edge ──tunnel──▶ cloudflared 
 chmod 400 your-key.pem
 ssh -i your-key.pem ubuntu@<public-ip>
 
-git clone https://github.com/outsourc-e/hermes-workspace.git
+git clone https://github.com/manannrathod500-glitch/hermes-workspace.git
 cd hermes-workspace
+git checkout deploy/aws-24-7      # the branch with the deploy files
 chmod +x scripts/aws-bootstrap.sh
 ./scripts/aws-bootstrap.sh
 newgrp docker         # so docker works without sudo (or just log out/in)
