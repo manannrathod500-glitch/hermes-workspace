@@ -40,7 +40,10 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:?set CF_TUNNEL_TOKEN in .env (see docs/deploy/ORACLE.md)}
+      # Named-tunnel token for the default path (AWS.md step 5). Left optional so
+      # the free Quick Tunnel override (docker-compose.quick.yml) can run without
+      # a token; cloudflared errors clearly at runtime if `run` gets no token.
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:-}
     depends_on:
       hermes-workspace:
         condition: service_started

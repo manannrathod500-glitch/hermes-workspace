@@ -146,6 +146,38 @@ log in with `HERMES_PASSWORD`.
 
 ---
 
+## Alternative: free Quick Tunnel (no domain, no token)
+
+Want to skip steps 5's Cloudflare dashboard setup entirely? Use a **Cloudflare
+Quick Tunnel** — it hands you a random `*.trycloudflare.com` URL with zero config.
+Good for a quick demo; **not** for anything permanent (the URL changes on every
+restart and there's no auth in front of it beyond `HERMES_PASSWORD`).
+
+Add the `docker-compose.quick.yml` override on top of the prod stack:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.quick.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.quick.yml logs -f cloudflared
+```
+
+You can leave `CF_TUNNEL_TOKEN` blank in `.env` for this path. Grab your public
+URL from the cloudflared logs — look for the line:
+
+```
+https://<random-words>.trycloudflare.com
+```
+
+The override also binds the agent **dashboard** on the private Docker network
+(`HERMES_DASHBOARD_HOST=0.0.0.0` + `HERMES_DASHBOARD_INSECURE=1`) so the
+workspace can reach the sessions/skills/config/jobs APIs. Port `9119` is never
+published to the host or routed by the tunnel — only the workspace container can
+reach it over the compose network.
+
+To switch to the stable named-tunnel path later, do steps 5–6 and drop the
+`-f docker-compose.quick.yml` flag.
+
+---
+
 ## 7. Operate it
 
 ```bash
