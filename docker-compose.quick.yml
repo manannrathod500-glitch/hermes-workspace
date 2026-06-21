@@ -1,0 +1,14 @@
+# Override for free Quick Tunnel + small-VM fixes.
+services:
+  # Dashboard (9119) must be reachable by the workspace over the private Docker
+  # network, so bind 0.0.0.0 + HERMES_DASHBOARD_INSECURE=1 (the 0.0.0.0 bind
+  # otherwise hits an OAuth gate). Safe: 9119 is never published to host or
+  # routed by the tunnel; only the workspace container can reach it.
+  hermes-agent:
+    environment:
+      HERMES_DASHBOARD_HOST: 0.0.0.0
+      HERMES_DASHBOARD_INSECURE: "1"
+  cloudflared:
+    command: tunnel --no-autoupdate --url http://hermes-workspace:3000
+    environment:
+      TUNNEL_TOKEN: ""
